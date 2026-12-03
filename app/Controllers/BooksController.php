@@ -86,7 +86,9 @@ class BooksController extends BaseController
     public function create()
     {
         $rules = [
-            'isbn' => 'permit_empty|max_length[30]',
+            // BUG-01/BUG-03: ISBN wajib unik dan maksimal 20 karakter
+            // (sinkron dengan kolom VARCHAR(20) pada tabel books).
+            'isbn' => 'permit_empty|is_unique[books.isbn]|max_length[20]',
             'title' => 'required|max_length[200]',
             'author' => 'required|max_length[150]',
             'category' => 'permit_empty|max_length[100]',
@@ -136,7 +138,8 @@ class BooksController extends BaseController
         }
 
         $rules = [
-            'isbn' => 'permit_empty|max_length[30]',
+            // Saat edit, ISBN lama sendiri diabaikan saat cek duplikat.
+            'isbn' => 'permit_empty|is_unique[books.isbn,id,' . $id . ']|max_length[20]',
             'title' => 'required|max_length[200]',
             'author' => 'required|max_length[150]',
             'category' => 'permit_empty|max_length[100]',
@@ -176,7 +179,9 @@ class BooksController extends BaseController
             'isbn' => $this->request->getPost('isbn'),
             'title' => $this->request->getPost('title'),
             'author' => $this->request->getPost('author'),
-            'category' => $this->request->getPost('category'),
+            // BUG-04: field category boleh tidak dikirim; nilai null
+            // menyebabkan error 500 (kolom NOT NULL), jadi dipaksa ''.
+            'category' => $this->request->getPost('category') ?? '',
             'publication_year' => $this->request->getPost('publication_year') ?: null,
             'stock' => $this->request->getPost('stock'),
         ];
