@@ -1,0 +1,4 @@
+$routes->get('/', 'Dashboard::index', ['as' => 'dashboard']);
+$routes->get('books', 'Books::index', ['as' => 'books.index']);
+$routes->get('members', 'Members::index', ['as' => 'members.index']);
+$routes->get('loans', 'Loans::index', ['as' => 'loans.index']);
