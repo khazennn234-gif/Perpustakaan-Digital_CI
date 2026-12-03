@@ -1,0 +1,90 @@
+name: CI/CD Perpustakaan Digital
+
+# Pengujian otomatis dijalankan untuk setiap push dan pull request ke main.
+# Deployment sederhana (uji asap + paket rilis) hanya dijalankan saat push ke main
+# setelah seluruh pengujian hijau.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Pengujian Otomatis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode dari repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, mysqli, curl, openssl, zip, fileinfo, sqlite3, pdo_sqlite
+          coverage: none
+
+      - name: Validasi sintaks seluruh file PHP (php -l)
+        run: find app tests public -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Install dependensi Composer
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Jalankan pengujian PHPUnit
+        run: php vendor/bin/phpunit --no-coverage
+
+      - name: Unggah laporan pengujian sebagai artefak
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laporan-pengujian
+          path: build/logs
+          if-no-files-found: ignore
+
+  deploy:
+    name: Deployment Sederhana
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode dari repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, mysqli, curl, openssl, zip, fileinfo
+          coverage: none
+
+      - name: Install dependensi produksi (tanpa tool dev)
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist
+
+      - name: Nyalakan aplikasi (server pengembangan) dan uji asap
+        run: |
+          nohup php spark serve --host 127.0.0.1 --port 8080 > /tmp/spark-serve.log 2>&1 &
+          sleep 5
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 http://127.0.0.1:8080/login > /tmp/login.html
+          echo "Halaman login berhasil dimuat:"
+          grep -o '<title>[^<]*</title>' /tmp/login.html
+
+      - name: Susun paket rilis
+        run: |
+          mkdir -p builds
+          tar -czf "builds/perpustakaan-digital-${GITHUB_SHA::12}.tar.gz" \
+            --exclude='.git' \
+            --exclude='builds' \
+            --exclude='writable/cache/*' \
+            --exclude='writable/logs/*' \
+            --exclude='writable/session/*' \
+            --exclude='writable/debugbar/*' \
+            app public vendor composer.json composer.lock README.md LICENSE spark phpunit.dist.xml
+          ls -lh builds/
+
+      - name: Unggah paket deployment sebagai artefak
+        uses: actions/upload-artifact@v4
+        with:
+          name: paket-deployment
+          path: builds/*.tar.gz
