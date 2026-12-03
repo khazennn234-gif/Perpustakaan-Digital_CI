@@ -1,73 +1,113 @@
-<<<<<<< HEAD
-# Perpustakaan-Digital_CI
-=======
-# CodeIgniter 4 Application Starter
+# Perpustakaan Digital — Ruang Baca
 
-## What is CodeIgniter?
+Aplikasi pengelolaan perpustakaan berbasis web dibangun dengan **CodeIgniter 4** dan **PHP 8.3**.
+Mendukung dua peran pengguna: **admin** (mengelola buku, anggota, dan peminjaman) dan
+**mahasiswa** (menjelajah koleksi serta mengajukan peminjaman).
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+Proyek ini merupakan deliverable UAS mata kuliah Rekayasa Perangkat Lunak, lengkap dengan
+praktik **CI/CD GitHub Actions**, **manajemen risiko**, **analisis & perbaikan bug**, serta
+**dokumentasi penerapan DevOps**.
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+## Fitur
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+| Modul | Keterangan |
+|---|---|
+| Autentikasi | Login/logout berbasis sesi, pembatasan akses peran (`admin`, `mahasiswa`) |
+| Koleksi Buku | Tambah, ubah, hapus, pencarian; validasi ISBN unik & maks. 20 karakter |
+| Anggota | Tambah, ubah, hapus; validasi email unik & format email |
+| Peminjaman | Tambah, ubah, hapus; validasi stok, batas 3 pinjaman aktif, jatuh tempo ≥ tanggal pinjam, otomatis kurang/balik stok |
+| Dashboard | Ringkasan aktivitas perpustakaan |
+| Panel Mahasiswa | Daftar buku, pengajuan peminjaman, riwayat peminjaman pribadi |
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+## Teknologi
 
-## Installation & updates
+- PHP 8.2+ (dikembangkan & diuji pada PHP 8.3)
+- CodeIgniter 4.7
+- MySQL / MariaDB (pengembangan lokal: XAMPP MariaDB 10.11)
+- SQLite in-memory untuk pengujian otomatis
+- PHPUnit 10.5
+- GitHub Actions untuk CI/CD
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+## Persyaratan
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+- PHP >= 8.2 dengan ekstensi: `intl`, `mbstring`, `mysqli`, `curl`, `openssl`, `zip`
+- Composer 2
+- MySQL/MariaDB
 
-## Setup
+## Cara Menjalankan
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+```bash
+# 1. Salin file environment lalu sesuaikan kredensial database
+cp .env.example .env
 
-## Important Change with index.php
+# 2. Install dependensi
+composer install
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+# 3. Buat database (contoh) lalu migrasi + isi data awal
+mysql -u root -e "CREATE DATABASE perpustakaan CHARACTER SET utf8mb4;"
+php spark migrate
+php spark db:seed LibrarySeeder
+php spark db:seed UserSeeder
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+# 4. Jalankan server pengembangan
+php spark serve
+# aplikasi: http://localhost:8080
+```
 
-**Please** read the user guide for a better explanation of how CI4 works!
+> **Catatan:** `perpustakaan.sql` pada repo ini adalah dump lama yang sudah tidak sinkron
+> dengan skema aplikasi (lihat BUG-08 di `docs/bug-analysis.md`). Gunakan **migrasi resmi**
+> (`php spark migrate`) untuk menyiapkan database.
 
-## Repository Management
+## Akun Demo
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+| Peran | Email | Password |
+|---|---|---|
+| Admin | `admin@ruangbaca.test` | `admin123` |
+| Mahasiswa | `nabila@example.com` | `mahasiswa123` |
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+## Menjalankan Pengujian
 
-## Server Requirements
+```bash
+# Seluruh pengujian (SQLite in-memory, tidak butuh database MySQL)
+php vendor/bin/phpunit --no-coverage
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+# Satu file pengujian saja
+php vendor/bin/phpunit --no-coverage --filter DataValidationTest
+```
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+`--no-coverage` dipakai karena konfigurasi `phpunit.dist.xml` men-set `failOnWarning=true`
+sehingga peringatan "No code coverage driver available" akan membuat exit code ≠ 0.
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+## Struktur Proyek
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+```
+app/                  # Controllers, Models, Views, Config, Migrations, Seeds, Filters
+public/               # Front controller (index.php) & aset publik
+tests/                # Pengujian PHPUnit (unit, database, session)
+writable/             # Cache, log, session, upload (ditulis saat runtime)
+.github/workflows/    # Workflow GitHub Actions (CI/CD)
+docs/                 # Dokumen UAS: risiko, analisis bug, DevOps
+phpunit.dist.xml      # Konfigurasi PHPUnit
+spark                 # CLI CodeIgniter
+```
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
->>>>>>> 3c513be (Add Project to Github)
+## Dokumen UAS
+
+| Dokumen | Isi |
+|---|---|
+| [`docs/manajemen-risiko.md`](docs/manajemen-risiko.md) | Daftar risiko RSK-01…, dampak/kemungkinan, mitigasi, pemantauan |
+| [`docs/bug-analysis.md`](docs/bug-analysis.md) | Laporan bug BUG-01…: reproduksi, ekspektasi vs aktual, root cause, solusi, status |
+| [`docs/devops.md`](docs/devops.md) | Penerapan DevOps 8 tahap (Plan → Monitor) + lampiran bukti |
+| [`docs/demo-uas.md`](docs/demo-uas.md) | Skrip demo presentasi UAS |
+
+## Alur Kerja Git & CI/CD
+
+1. Setiap perubahan dikerjakan di **branch terpisah** (`fix/…`, `ci/…`, `docs/…`).
+2. Perubahan masuk ke `main` melalui **Pull Request** — bukan push langsung.
+3. Setiap PR memicu workflow `.github/workflows/ci-cd.yml`:
+   - **Job `test`** — lint PHP + `composer install` + PHPUnit.
+   - **Job `deploy`** — menyusun artefak rilis (hanya pada push ke `main` setelah test hijau).
+
+## Lisensi
+
+Proyek ini menggunakan lisensi MIT — lihat [`LICENSE`](LICENSE).
