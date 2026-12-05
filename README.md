@@ -4,9 +4,8 @@ Aplikasi pengelolaan perpustakaan berbasis web dibangun dengan **CodeIgniter 4**
 Mendukung dua peran pengguna: **admin** (mengelola buku, anggota, dan peminjaman) dan
 **mahasiswa** (menjelajah koleksi serta mengajukan peminjaman).
 
-Proyek ini merupakan deliverable UAS mata kuliah Rekayasa Perangkat Lunak, lengkap dengan
-praktik **CI/CD GitHub Actions**, **manajemen risiko**, **analisis & perbaikan bug**, serta
-**dokumentasi penerapan DevOps**.
+Proyek ini merupakan deliverable UAS mata kuliah Rekayasa Perangkat Lunak dan menerapkan
+praktik **CI/CD GitHub Actions** dengan pengujian otomatis.
 
 ## Fitur
 
@@ -55,7 +54,7 @@ php spark serve
 ```
 
 > **Catatan:** `perpustakaan.sql` pada repo ini adalah dump lama yang sudah tidak sinkron
-> dengan skema aplikasi (lihat BUG-08 di `docs/bug-analysis.md`). Gunakan **migrasi resmi**
+> dengan skema aplikasi (lihat BUG-08). Gunakan **migrasi resmi**
 > (`php spark migrate`) untuk menyiapkan database.
 
 ## Akun Demo
@@ -86,23 +85,13 @@ public/               # Front controller (index.php) & aset publik
 tests/                # Pengujian PHPUnit (unit, database, session)
 writable/             # Cache, log, session, upload (ditulis saat runtime)
 .github/workflows/    # Workflow GitHub Actions (CI/CD)
-docs/                 # Dokumen UAS: risiko, analisis bug, DevOps
 phpunit.dist.xml      # Konfigurasi PHPUnit
 spark                 # CLI CodeIgniter
 ```
 
-## Dokumen UAS
-
-| Dokumen | Isi |
-|---|---|
-| [`docs/manajemen-risiko.md`](docs/manajemen-risiko.md) | Daftar risiko RSK-01…, dampak/kemungkinan, mitigasi, pemantauan |
-| [`docs/bug-analysis.md`](docs/bug-analysis.md) | Laporan bug BUG-01…: reproduksi, ekspektasi vs aktual, root cause, solusi, status |
-| [`docs/devops.md`](docs/devops.md) | Penerapan DevOps 8 tahap (Plan → Monitor) + lampiran bukti |
-| [`docs/demo-uas.md`](docs/demo-uas.md) | Skrip demo presentasi UAS |
-
 ## Alur Kerja Git & CI/CD
 
-1. Setiap perubahan dikerjakan di **branch terpisah** (`fix/…`, `ci/…`, `docs/…`).
+1. Setiap perubahan dikerjakan di **branch terpisah** (`fix/…`, `ci/…`, `chore/…`).
 2. Perubahan masuk ke `main` melalui **Pull Request** — bukan push langsung.
 3. Setiap PR memicu workflow `.github/workflows/ci-cd.yml`:
    - **Job `test`** — lint PHP + `composer install` + PHPUnit.
