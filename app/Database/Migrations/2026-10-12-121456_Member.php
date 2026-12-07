@@ -39,6 +39,9 @@ class Member extends Migration
 
     public function down()
     {
-        //
+        // BUG-06: sebelumnya method ini kosong sehingga
+        // `spark migrate:rollback` tidak pernah menghapus tabel members
+        // dan migrasi ulang gagal dengan "table already exists".
+        $this->forge->dropTable('members');
     }
 }

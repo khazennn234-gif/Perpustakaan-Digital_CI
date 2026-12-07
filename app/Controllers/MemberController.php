@@ -105,9 +105,11 @@ class MemberController extends BaseController
     public function store()
     {
         $rules = [
-            'name' => 'required|max_length[150]',
-            'email' => 'permit_empty|valid_email|max_length[150]',
-            'phone_number' => 'required|max_length[30]',
+            // BUG-02/BUG-05: email wajib unik & panjang maksimal 100
+            // (sinkron dengan kolom VARCHAR(100) pada tabel members).
+            'name' => 'required|max_length[100]',
+            'email' => 'required|valid_email|max_length[100]|is_unique[members.email]',
+            'phone_number' => 'required|max_length[20]',
             'address' => 'permit_empty',
         ];
 
@@ -160,9 +162,10 @@ class MemberController extends BaseController
         }
 
         $rules = [
-            'name' => 'required|max_length[150]',
-            'email' => 'permit_empty|valid_email|max_length[150]',
-            'phone_number' => 'required|max_length[30]',
+            'name' => 'required|max_length[100]',
+            // Saat edit, email lama sendiri diabaikan saat cek duplikat.
+            'email' => 'required|valid_email|max_length[100]|is_unique[members.email,id,' . $id . ']',
+            'phone_number' => 'required|max_length[20]',
             'address' => 'permit_empty',
         ];
 
@@ -200,7 +203,9 @@ class MemberController extends BaseController
     {
         return [
             'name' => trim((string) $this->request->getPost('name')),
-            'email' => $this->request->getPost('email') ?: null,
+            // BUG-05: email kolom NOT NULL; nilai null (field tidak dikirim
+            // atau kosong) membuat insert gagal 500. Kini divalikasi 'required'.
+            'email' => trim((string) $this->request->getPost('email')),
             'phone_number' => trim(
                 (string) $this->request->getPost('phone_number')
             ),
